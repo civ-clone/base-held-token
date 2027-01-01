@@ -30,7 +30,13 @@ for how many turns someone has held it without a break.
 - **Its holder may move it** to another city of theirs, every 5 turns (`moveEvery`).
 - **A computer player** moves it to the city `keepsIn` names.
 
-For a UI the engine emits `held-token:taken` (the token, and who held it before), `held-token:moved` and
+## For a UI
+
+**What a person may do** is one player action, `MoveHeldToken`, offered while there is something they could move (`move`).
+**What they are told** is `heldTokenReport(tokens, player)`: what is held, where and by whom, and, to its holder, where it
+could go and when. It is plain data.
+
+The engine emits `held-token:taken` (the token, and who held it before), `held-token:moved` and
 `held-token:lost`. `token()` gives the id to look a name up by.
 
 ## Building and testing

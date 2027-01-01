@@ -3,7 +3,8 @@ import City from '@civ-clone/core-city/City';
 import Effect from '@civ-clone/core-rule/Effect';
 import Game from '@civ-clone/core-game/Game';
 import UnitDefeated from '@civ-clone/core-unit/Rules/Defeated';
-import { HeldToken } from '..';
+import { HeldToken, heldTokenReport } from '..';
+import PlayerActionRule from '@civ-clone/core-player/Rules/Action';
 import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { expect } from 'chai';
@@ -150,5 +151,51 @@ describe('held tokens', (): void => {
     expect(at(emperor)).to.deep.equal(['Luoyang', cao2.id()]);
     expect(loaded.tokens.heldFor('emperor', cao2)).to.equal(1);
     expect(loaded.tokens.canMove(emperor, xu2), 'too soon').to.equal(false);
+  });
+});
+
+describe('what a person is offered', (): void => {
+  const offered = (game: Game, player: Player): number =>
+    game.rules.process(PlayerActionRule, player).flat().length;
+
+  it('should let a holder move it, and tell everyone where it is', async (): Promise<void> => {
+    const { game, tokens, cao, liu, city } = await setUp(),
+      xu = city(cao, 'Xuchang', 1, 1),
+      emperor = tokens.add('emperor', xu);
+
+    // Nowhere to go yet.
+    expect(offered(game, cao)).to.equal(0);
+
+    const ye = city(cao, 'Ye', 4, 4);
+
+    city(liu, 'Chengdu', 7, 7);
+    expect(offered(game, cao)).to.equal(1);
+    expect(offered(game, liu)).to.equal(0);
+
+    const [mine] = heldTokenReport(tokens, cao),
+      [theirs] = heldTokenReport(tokens, liu);
+
+    expect(mine).to.deep.equal({
+      token: 'emperor',
+      holder: 'Wei',
+      isOwn: true,
+      turns: 0,
+      city: { id: xu.id(), name: 'Xuchang', x: 1, y: 1 },
+      cities: [{ id: ye.id(), name: 'Ye' }],
+      movesIn: 0,
+    });
+    expect(theirs).to.deep.equal({ ...mine, isOwn: false, cities: [] });
+
+    tokens.move(emperor, ye);
+    expect(heldTokenReport(tokens, cao)[0].movesIn).to.equal(5);
+    expect(offered(game, cao)).to.equal(0);
+  });
+
+  it('should not offer it to a computer player', async (): Promise<void> => {
+    const { game, tokens, cao, city } = await setUp({ automatic: () => true });
+
+    tokens.add('emperor', city(cao, 'Xuchang', 1, 1));
+    city(cao, 'Ye', 4, 4);
+    expect(offered(game, cao)).to.equal(0);
   });
 });

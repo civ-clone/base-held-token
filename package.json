@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/base-held-token",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One of a kind, for civ-clone: an emperor, a relic or a seal kept in a city, that whoever takes the city holds. Rules to register for a game that wants them: importing it registers nothing.",
   "main": "index.js",
   "types": "index.d.ts",
