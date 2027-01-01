@@ -45,14 +45,19 @@ class HeldTokens {
     }
     /** Whether its holder may move it to `city`: another of their own, and not too soon after the last time. */
     canMove(held, city) {
-        var _a;
-        const moved = held.moved();
         return (held.player() !== null &&
             city.player() === held.player() &&
             !city.destroyed() &&
             city !== held.city() &&
-            (moved === null ||
-                this._game.turn.value() - moved >= ((_a = this.options.moveEvery) !== null && _a !== void 0 ? _a : 5)));
+            this.movesIn(held) === 0);
+    }
+    /** In how many turns its holder may move it: 0 is now. */
+    movesIn(held) {
+        var _a;
+        const moved = held.moved();
+        return moved === null
+            ? 0
+            : Math.max(0, moved + ((_a = this.options.moveEvery) !== null && _a !== void 0 ? _a : 5) - this._game.turn.value());
     }
     move(held, city) {
         if (!this.canMove(held, city)) {

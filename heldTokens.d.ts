@@ -30,6 +30,8 @@ export declare class HeldTokens {
   heldFor(token: string, player: Player): number;
   /** Whether its holder may move it to `city`: another of their own, and not too soon after the last time. */
   canMove(held: HeldToken, city: City): boolean;
+  /** In how many turns its holder may move it: 0 is now. */
+  movesIn(held: HeldToken): number;
   move(held: HeldToken, city: City): boolean;
   /** `city` has changed hands: what was in it is now whoever has it. */
   follow(city: City, player: Player): void;
