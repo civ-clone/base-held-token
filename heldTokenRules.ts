@@ -13,8 +13,8 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 
 /** The ids of the rules `heldTokenRules` makes. */
 export const heldTokenRuleIds = (id: string) => ({
-  battle: `${id}:unit/defeated/city-attacked`,
-  battleOver: `${id}:unit/defeated/city-attacked-over`,
+  battle: `${id}:unit/defeated/held-token-city`,
+  battleOver: `${id}:unit/defeated/held-token-city-over`,
   captured: `${id}:city/captured/held-token`,
   destroyed: `${id}:city/destroyed/held-token`,
   transferred: `${id}:city/transferred/held-token`,
