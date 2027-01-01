@@ -24,8 +24,9 @@ for how many turns someone has held it without a break.
 ## How it works
 
 - **It goes with its city**, taken or given.
-- **When its city is destroyed** it goes to the nearest city of whoever destroyed it, or else of whoever held it, or else
-  of anyone. It is lost only when there is no city left.
+- **When its city is destroyed** it goes to the nearest city of whoever destroyed it, by capturing it or by beating its
+  last defender, or else of whoever held it, or else
+  of anyone. A city that is captured and destroyed by it was its captor's by then. It is lost only when there is no city left.
 - **Its holder may move it** to another city of theirs, every 5 turns (`moveEvery`).
 - **A computer player** moves it to the city `keepsIn` names.
 
