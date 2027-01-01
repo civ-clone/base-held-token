@@ -15,7 +15,7 @@ export type ReportedToken = {
     x: number;
     y: number;
   } | null;
-  /** The cities its holder could move it to, told to them alone, and in how many turns they may: 0 is now. */
+  /** The cities its holder could move it to, and in how many turns they may, 0 being now: told to them alone. */
   cities: {
     id: string;
     name: string;

@@ -189,6 +189,12 @@ describe('what a person is offered', (): void => {
     tokens.move(emperor, ye);
     expect(heldTokenReport(tokens, cao)[0].movesIn).to.equal(5);
     expect(offered(game, cao)).to.equal(0);
+    game.players
+      .entries()
+      .filter((player) => player !== cao)
+      .forEach((player) =>
+        expect(heldTokenReport(tokens, player)[0].movesIn).to.equal(0)
+      );
   });
 
   it('should not offer it to a computer player', async (): Promise<void> => {

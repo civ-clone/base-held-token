@@ -30,7 +30,7 @@ const heldTokenReport = (tokens, player) => tokens
                 .filter((other) => other !== city && !other.destroyed())
                 .map((other) => ({ id: other.id(), name: other.name() }))
             : [],
-        movesIn: tokens.movesIn(held),
+        movesIn: isOwn ? tokens.movesIn(held) : 0,
     };
 });
 exports.heldTokenReport = heldTokenReport;

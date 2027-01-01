@@ -13,7 +13,7 @@ export type ReportedToken = {
   turns: number;
   /** The city it is in, or `null` once it is lost. */
   city: { id: string; name: string; x: number; y: number } | null;
-  /** The cities its holder could move it to, told to them alone, and in how many turns they may: 0 is now. */
+  /** The cities its holder could move it to, and in how many turns they may, 0 being now: told to them alone. */
   cities: { id: string; name: string }[];
   movesIn: number;
 };
@@ -55,7 +55,7 @@ export const heldTokenReport = (
               .filter((other) => other !== city && !other.destroyed())
               .map((other) => ({ id: other.id(), name: other.name() }))
           : [],
-        movesIn: tokens.movesIn(held),
+        movesIn: isOwn ? tokens.movesIn(held) : 0,
       };
     });
 

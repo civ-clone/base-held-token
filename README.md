@@ -32,7 +32,8 @@ for how many turns someone has held it without a break.
 
 ## For a UI
 
-**What a person may do** is one player action, `MoveHeldToken`, offered while there is something they could move (`move`).
+**What a person may do** is one player action, `MoveHeldToken`, offered while there is something they could move (`move`, which doesn't ask
+who is giving the order: whoever takes it checks that the player holds it).
 **What they are told** is `heldTokenReport(tokens, player)`: what is held, where and by whom, and, to its holder, where it
 could go and when. It is plain data.
 
