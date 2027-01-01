@@ -13,13 +13,20 @@ class HeldTokens {
         this._game = game;
         this.options = options;
     }
+    cities() {
+        return this._game.cities;
+    }
     registry() {
         return this._game.extension(HeldToken_1.heldTokens);
     }
-    /** Puts one in the game, in `city`. Refused if it is there already. */
+    /** Puts one in the game, in `city`. Refused if it is there already, unless it was lost. */
     add(token, city) {
-        if (this.registry().named(token) !== null) {
+        const before = this.registry().named(token);
+        if (before !== null && before.city() !== null) {
             throw new TypeError(`'${token}' is held in the game already.`);
+        }
+        if (before !== null) {
+            this.registry().unregister(before);
         }
         const held = new HeldToken_1.HeldToken(token, city, this._game.turn.value());
         this.registry().register(held);
@@ -99,10 +106,13 @@ class HeldTokens {
         }
     }
     _give(held, city, player) {
-        const before = held.player();
+        const before = held.player(), from = held.city();
         held.keep(city, player, this._game.turn.value());
         if (before !== player) {
             this._game.engine.emit('held-token:taken', held, before);
+        }
+        else if (from !== city) {
+            this._game.engine.emit('held-token:moved', held);
         }
     }
 }

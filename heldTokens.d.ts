@@ -1,5 +1,6 @@
 import { HeldToken, HeldTokenRegistry } from './HeldToken';
 import City from '@civ-clone/core-city/City';
+import CityRegistry from '@civ-clone/core-city/CityRegistry';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 export type HeldTokenOptions = {
@@ -20,8 +21,9 @@ export declare class HeldTokens {
   readonly options: HeldTokenOptions;
   private _game;
   constructor(game: Game, options?: HeldTokenOptions);
+  cities(): CityRegistry;
   registry(): HeldTokenRegistry;
-  /** Puts one in the game, in `city`. Refused if it is there already. */
+  /** Puts one in the game, in `city`. Refused if it is there already, unless it was lost. */
   add(token: string, city: City): HeldToken;
   holderOf(token: string): Player | null;
   /** For how many turns `player` has held it: 0 if they don't. */

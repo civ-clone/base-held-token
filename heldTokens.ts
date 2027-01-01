@@ -1,5 +1,6 @@
 import { HeldToken, HeldTokenRegistry, heldTokens } from './HeldToken';
 import City from '@civ-clone/core-city/City';
+import CityRegistry from '@civ-clone/core-city/CityRegistry';
 import Game from '@civ-clone/core-game/Game';
 import Player from '@civ-clone/core-player/Player';
 
@@ -27,14 +28,24 @@ export class HeldTokens {
     this.options = options;
   }
 
+  cities(): CityRegistry {
+    return this._game.cities;
+  }
+
   registry(): HeldTokenRegistry {
     return this._game.extension(heldTokens);
   }
 
-  /** Puts one in the game, in `city`. Refused if it is there already. */
+  /** Puts one in the game, in `city`. Refused if it is there already, unless it was lost. */
   add(token: string, city: City): HeldToken {
-    if (this.registry().named(token) !== null) {
+    const before = this.registry().named(token);
+
+    if (before !== null && before.city() !== null) {
       throw new TypeError(`'${token}' is held in the game already.`);
+    }
+
+    if (before !== null) {
+      this.registry().unregister(before);
     }
 
     const held = new HeldToken(token, city, this._game.turn.value());
@@ -144,12 +155,15 @@ export class HeldTokens {
   }
 
   private _give(held: HeldToken, city: City, player: Player): void {
-    const before = held.player();
+    const before = held.player(),
+      from = held.city();
 
     held.keep(city, player, this._game.turn.value());
 
     if (before !== player) {
       this._game.engine.emit('held-token:taken', held, before);
+    } else if (from !== city) {
+      this._game.engine.emit('held-token:moved', held);
     }
   }
 }

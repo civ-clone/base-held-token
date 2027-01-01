@@ -1,8 +1,10 @@
 import Captured from '@civ-clone/core-city/Rules/Captured';
+import { CityAttackers } from './CityAttackers';
 import City from '@civ-clone/core-city/City';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Destroyed from '@civ-clone/core-city/Rules/Destroyed';
 import Effect from '@civ-clone/core-rule/Effect';
+import High from '@civ-clone/core-rule/Priorities/High';
 import { HeldTokens } from './heldTokens';
 import Player from '@civ-clone/core-player/Player';
 import Rule from '@civ-clone/core-rule/Rule';
@@ -11,6 +13,8 @@ import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 
 /** The ids of the rules `heldTokenRules` makes. */
 export const heldTokenRuleIds = (id: string) => ({
+  battle: `${id}:unit/defeated/city-attacked`,
+  battleOver: `${id}:unit/defeated/city-attacked-over`,
   captured: `${id}:city/captured/held-token`,
   destroyed: `${id}:city/destroyed/held-token`,
   transferred: `${id}:city/transferred/held-token`,
@@ -19,11 +23,14 @@ export const heldTokenRuleIds = (id: string) => ({
 
 /** The rules that pass what is held on with the city it is in. */
 export const heldTokenRules = (tokens: HeldTokens, id: string): Rule[] => {
-  const ids = heldTokenRuleIds(id);
+  const ids = heldTokenRuleIds(id),
+    attackers = new CityAttackers(tokens.cities());
 
   return [
+    // First, as a small city may be destroyed by being captured, and whoever captured it has it by then.
     new Captured(
       ids.captured,
+      new High(),
       new Effect((city: City, by: Player): void => tokens.follow(city, by))
     ),
     new Transferred(
@@ -35,9 +42,10 @@ export const heldTokenRules = (tokens: HeldTokens, id: string): Rule[] => {
     new Destroyed(
       ids.destroyed,
       new Effect((city: City, by: Player | null): void =>
-        tokens.rescue(city, by)
+        tokens.rescue(city, by ?? attackers.of(city))
       )
     ),
+    ...attackers.rules(ids.battle, ids.battleOver),
     new TurnStart(
       ids.turn,
       new Criterion(

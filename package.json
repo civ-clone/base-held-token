@@ -40,7 +40,8 @@
     "@civ-clone/core-game": "^0.1.20",
     "@civ-clone/core-player": "^0.1.10",
     "@civ-clone/core-registry": "^0.1.6",
-    "@civ-clone/core-rule": "^0.1.15"
+    "@civ-clone/core-rule": "^0.1.15",
+    "@civ-clone/core-unit": "^0.1.43"
   },
   "devDependencies": {
     "@civ-clone/core-civilization": "^0.1.0",

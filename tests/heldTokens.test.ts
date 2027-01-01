@@ -1,4 +1,8 @@
+import Captured from '@civ-clone/core-city/Rules/Captured';
 import City from '@civ-clone/core-city/City';
+import Effect from '@civ-clone/core-rule/Effect';
+import Game from '@civ-clone/core-game/Game';
+import UnitDefeated from '@civ-clone/core-unit/Rules/Defeated';
 import { HeldToken } from '..';
 import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
@@ -11,6 +15,21 @@ const at = (held: HeldToken): (string | null)[] => [
     held.player()?.id() ?? null,
   ],
   is = (city: City): (string | null)[] => [city.name(), city.player().id()];
+
+// The last defender of `city` beaten by `by`, which destroys it, as Civilization has it of one of a single citizen.
+const beatLast = (game: Game, city: City, by: Player): void => {
+  const [attacker, defender] = [by, city.player()].map((player) => ({
+      player: () => player,
+      tile: () => city.tile(),
+    })),
+    razed = new UnitDefeated(new Effect((): void => city.destroy()));
+
+  game.rules.register(razed as any);
+  game.rules.process(UnitDefeated as any, defender, attacker, {
+    unit: () => attacker,
+  });
+  game.rules.unregister(razed as any);
+};
 
 describe('held tokens', (): void => {
   it('should be one of each, held by whoever has the city', async (): Promise<void> => {
@@ -57,7 +76,29 @@ describe('held tokens', (): void => {
     expect(at(emperor)).to.deep.equal(is(luo));
     luo.destroy(null);
     expect(at(emperor)).to.deep.equal([null, null]);
-    expect(told).to.deep.equal(['taken', 'taken', 'lost']);
+    expect(told).to.deep.equal(['taken', 'moved', 'taken', 'lost']);
+
+    const ye = city(liu, 'Ye', 6, 6);
+
+    expect(at(tokens.add('emperor', ye)), 'found again').to.deep.equal(is(ye));
+  });
+
+  it('should be whoever takes a city’s, when that destroys it', async (): Promise<void> => {
+    const { game, tokens, cao, liu, city } = await setUp(),
+      xu = city(cao, 'Xuchang', 1, 1),
+      chen = city(cao, 'Chenliu', 2, 2),
+      xinye = city(liu, 'Xinye', 5, 5),
+      emperor = tokens.add('emperor', xu);
+
+    beatLast(game, xu, liu);
+    expect(at(emperor)).to.deep.equal(is(xinye));
+
+    // A capture takes a citizen, and it had only the one.
+    game.rules.register(
+      new Captured(new Effect((taken: City): void => taken.destroy())) as any
+    );
+    xinye.capture(cao);
+    expect(at(emperor)).to.deep.equal(is(chen));
   });
 
   it('should be moved by its holder, to a city of theirs, and not too often', async (): Promise<void> => {

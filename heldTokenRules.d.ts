@@ -2,6 +2,8 @@ import { HeldTokens } from './heldTokens';
 import Rule from '@civ-clone/core-rule/Rule';
 /** The ids of the rules `heldTokenRules` makes. */
 export declare const heldTokenRuleIds: (id: string) => {
+  battle: string;
+  battleOver: string;
   captured: string;
   destroyed: string;
   transferred: string;
