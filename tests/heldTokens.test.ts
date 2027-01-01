@@ -1,0 +1,113 @@
+import City from '@civ-clone/core-city/City';
+import { HeldToken } from '..';
+import Player from '@civ-clone/core-player/Player';
+import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { expect } from 'chai';
+import setUp, { reload } from './lib/setUp';
+
+// Where it is and who has it, by id: a failure that printed a player would print the whole game.
+const at = (held: HeldToken): (string | null)[] => [
+    held.city()?.name() ?? null,
+    held.player()?.id() ?? null,
+  ],
+  is = (city: City): (string | null)[] => [city.name(), city.player().id()];
+
+describe('held tokens', (): void => {
+  it('should be one of each, held by whoever has the city', async (): Promise<void> => {
+    const { tokens, cao, city } = await setUp(),
+      xu = city(cao, 'Xuchang', 1, 1),
+      emperor = tokens.add('emperor', xu);
+
+    expect(at(emperor)).to.deep.equal(is(xu));
+    expect(tokens.holderOf('emperor') === cao).to.equal(true);
+    expect(tokens.holderOf('seal')).to.equal(null);
+    expect(() => tokens.add('emperor', xu)).to.throw(TypeError);
+  });
+
+  it('should go with the city, taken or given, and be held from then', async (): Promise<void> => {
+    const { game, tokens, told, cao, liu, city } = await setUp(),
+      xu = city(cao, 'Xuchang', 1, 1),
+      emperor = tokens.add('emperor', xu);
+
+    game.turn.increment();
+    game.turn.increment();
+    expect(tokens.heldFor('emperor', cao)).to.equal(2);
+    xu.capture(liu);
+    expect(at(emperor)).to.deep.equal(['Xuchang', liu.id()]);
+    expect(tokens.heldFor('emperor', liu)).to.equal(0);
+    expect(tokens.heldFor('emperor', cao)).to.equal(0);
+    xu.transfer(cao);
+    expect(at(emperor)).to.deep.equal(['Xuchang', cao.id()]);
+    expect(told).to.deep.equal(['taken', 'taken']);
+  });
+
+  it('should go to the nearest city of whoever destroys its own, then of whoever had it, then of anyone', async (): Promise<void> => {
+    const { tokens, told, cao, liu, city } = await setUp(),
+      xu = city(cao, 'Xuchang', 1, 1),
+      luo = city(cao, 'Luoyang', 2, 2),
+      far = city(liu, 'Chengdu', 8, 8),
+      near = city(liu, 'Xinye', 4, 4),
+      emperor = tokens.add('emperor', xu);
+
+    xu.destroy(liu);
+    expect(at(emperor)).to.deep.equal(is(near));
+    near.destroy(null);
+    expect(at(emperor)).to.deep.equal(is(far));
+    far.destroy(null);
+    expect(at(emperor)).to.deep.equal(is(luo));
+    luo.destroy(null);
+    expect(at(emperor)).to.deep.equal([null, null]);
+    expect(told).to.deep.equal(['taken', 'taken', 'lost']);
+  });
+
+  it('should be moved by its holder, to a city of theirs, and not too often', async (): Promise<void> => {
+    const { game, tokens, cao, liu, city } = await setUp({ moveEvery: 3 }),
+      xu = city(cao, 'Xuchang', 1, 1),
+      luo = city(cao, 'Luoyang', 3, 3),
+      emperor = tokens.add('emperor', xu);
+
+    expect(tokens.move(emperor, city(liu, 'Xinye', 5, 5))).to.equal(false);
+    expect(tokens.move(emperor, luo)).to.equal(true);
+    expect(at(emperor)).to.deep.equal(is(luo));
+    game.turn.increment();
+    expect(tokens.move(emperor, xu)).to.equal(false);
+    expect(tokens.heldFor('emperor', cao), 'all the while').to.equal(1);
+    game.turn.increment();
+    game.turn.increment();
+    expect(tokens.move(emperor, xu)).to.equal(true);
+  });
+
+  it('should be kept where a computer player would rather have it', async (): Promise<void> => {
+    let computer = false;
+
+    const { game, tokens, cao, city } = await setUp({
+        automatic: () => computer,
+        keepsIn: (player: Player): City => game.cities.getByPlayer(player)[1],
+      }),
+      emperor = tokens.add('emperor', city(cao, 'Xuchang', 1, 1)),
+      safe = city(cao, 'Ye', 7, 1);
+
+    game.rules.process(TurnStart, cao);
+    expect(at(emperor)).to.deep.equal(['Xuchang', cao.id()]);
+    computer = true;
+    game.rules.process(TurnStart, cao);
+    expect(at(emperor)).to.deep.equal(is(safe));
+  });
+
+  it('should be saved with the game', async (): Promise<void> => {
+    const { game, tokens, cao, city } = await setUp(),
+      luo = city(cao, 'Luoyang', 3, 3);
+
+    tokens.move(tokens.add('emperor', city(cao, 'Xuchang', 1, 1)), luo);
+    game.turn.increment();
+
+    const loaded = reload(game),
+      emperor = loaded.tokens.registry().named('emperor')!,
+      [cao2] = loaded.game.players.entries(),
+      [, xu2] = loaded.game.cities.entries();
+
+    expect(at(emperor)).to.deep.equal(['Luoyang', cao2.id()]);
+    expect(loaded.tokens.heldFor('emperor', cao2)).to.equal(1);
+    expect(loaded.tokens.canMove(emperor, xu2), 'too soon').to.equal(false);
+  });
+});
